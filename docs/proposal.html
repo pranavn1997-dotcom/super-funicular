@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Will you marrry me and love me so much?</title>
+  <style>
+    :root { --bg:#fdf6e3; --card:#fff; --accent:#e91e63; }
+    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#fff 0%,#f7f3ff 100%);padding:24px}
+    .card{background:var(--card);padding:28px;border-radius:14px;box-shadow:0 8px 30px rgba(18,18,18,0.08);max-width:720px;width:100%;text-align:center;position:relative}
+    h1{margin:0 0 12px;font-size:28px;color:#111}
+    p.sub{margin:0 0 20px;color:#444}
+    .buttons{height:160px;position:relative}
+    button{font-size:18px;padding:12px 20px;border-radius:10px;border:0;cursor:pointer}
+    #offBtn{background:#4caf50;color:#fff;position:relative}
+    #yesBtn{background:var(--accent);color:#fff;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);}
+    .note{font-size:13px;color:#666;margin-top:16px}
+    @media (max-width:520px){h1{font-size:20px}.buttons{height:220px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="card">
+      <h1>Will you marrry me and love me so much?</h1>
+      <p class="sub">Choose an option below. (Both buttons are optional)</p>
+
+      <div class="buttons" id="arena">
+        <button id="offBtn">Offcourse (optional)</button>
+        <button id="yesBtn">Yes (optional)</button>
+      </div>
+
+      <div class="note">Tip: Try to click "Yes" — it likes to float away 💫</div>
+    </div>
+  </div>
+
+  <script>
+    // Makes the "Yes" button dodge the cursor and effectively impossible to click.
+    (function(){
+      const arena = document.getElementById('arena');
+      const yes = document.getElementById('yesBtn');
+      const off = document.getElementById('offBtn');
+
+      // Ensure yes button is absolutely positioned inside arena
+      yes.style.position = 'absolute';
+
+      // Place buttons initially
+      function placeInitial(){
+        // Off button on left center
+        off.style.position = 'absolute';
+        off.style.left = '16%';
+        off.style.top = '50%';
+        off.style.transform = 'translate(-50%,-50%)';
+        // Yes button on right center
+        yes.style.left = '84%';
+        yes.style.top = '50%';
+        yes.style.transform = 'translate(-50%,-50%)';
+      }
+      placeInitial();
+
+      function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+
+      function moveYesAway(mouseX, mouseY){
+        const rect = arena.getBoundingClientRect();
+        const btnRect = yes.getBoundingClientRect();
+
+        // Compute current center of yes button
+        const btnCx = btnRect.left + btnRect.width/2;
+        const btnCy = btnRect.top + btnRect.height/2;
+
+        // Distance from cursor
+        const dx = btnCx - mouseX;
+        const dy = btnCy - mouseY;
+        const dist = Math.hypot(dx, dy);
+
+        // If cursor is within threshold, jump
+        const threshold = 120; // pixels
+        if(dist < threshold){
+          // Compute new position by pushing button to opposite side relative to cursor
+          let newCx = btnCx + (dx/dist) * 160 || (rect.left + rect.width/2);
+          let newCy = btnCy + (dy/dist) * 120 || (rect.top + rect.height/2);
+
+          // If values NaN, fallback to random
+          if(!isFinite(newCx) || !isFinite(newCy)){
+            newCx = rect.left + Math.random()*rect.width;
+            newCy = rect.top + Math.random()*rect.height;
+          }
+
+          // Convert to percentages relative to arena
+          const leftPct = ((newCx - rect.left) / rect.width) * 100;
+          const topPct = ((newCy - rect.top) / rect.height) * 100;
+
+          // Keep some padding from edges
+          yes.style.left = clamp(leftPct, 8, 92) + '%';
+          yes.style.top = clamp(topPct, 18, 82) + '%';
+        }
+      }
+
+      // Move on mousemove inside arena
+      arena.addEventListener('mousemove', function(e){
+        moveYesAway(e.clientX, e.clientY);
+      });
+
+      // Also move on touchmove for touch devices
+      arena.addEventListener('touchmove', function(e){
+        const t = e.touches[0];
+        if(t) moveYesAway(t.clientX, t.clientY);
+      }, {passive:true});
+
+      // On mousedown/touchstart try to immediately jump the button and prevent click
+      function thwart(e){
+        // move away from the event point
+        const x = (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX;
+        const y = (e.touches && e.touches[0]) ? e.touches[0].clientY : e.clientY;
+        moveYesAway(x,y);
+        // prevent the click from registering
+        e.preventDefault();
+        e.stopPropagation();
+        // small visual feedback
+        yes.animate([
+          { transform: 'translate(-50%,-50%) scale(1)' },
+          { transform: 'translate(-50%,-50%) scale(0.96)' },
+          { transform: 'translate(-50%,-50%) scale(1)' }
+        ], { duration: 220 });
+      }
+
+      yes.addEventListener('mousedown', thwart);
+      yes.addEventListener('touchstart', thwart, {passive:false});
+
+      // Prevent keyboard activation as well
+      yes.addEventListener('keydown', function(e){
+        e.preventDefault();
+      });
+
+      // If someone manages to click, intercept and show playful message
+      yes.addEventListener('click', function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        // tiny shake
+        yes.animate([
+          { transform: 'translate(-50%,-50%) translateX(0)' },
+          { transform: 'translate(-50%,-50%) translateX(-6px)' },
+          { transform: 'translate(-50%,-50%) translateX(6px)' },
+          { transform: 'translate(-50%,-50%) translateX(0)' }
+        ], { duration: 320 });
+      });
+
+      // Keep layout sane on resize
+      window.addEventListener('resize', placeInitial);
+
+    })();
+  </script>
+</body>
+</html>
